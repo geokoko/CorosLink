@@ -16,10 +16,12 @@ const { resolveCorosExerciseTargets, resolveExerciseTargets, MUSCLES } = await l
 );
 const {
   buildStrengthAnalytics,
+  buildWeekSeries,
   estimateOneRepMax,
   formatVolumeKg,
   formatWeightKg,
-  pendingNotice
+  pendingNotice,
+  weekKeyOf
 } = await load(
   "src",
   "strength",
@@ -241,6 +243,65 @@ assert.ok(analytics.weeks[0].weekStart < analytics.weeks[analytics.weeks.length 
 
 // Push/pull/legs/core shares are populated from the credited sets.
 assert.ok(analytics.balance.push > 0 && analytics.balance.legs > 0);
+
+// ---- Weekly series across clock changes ----
+// Run under TZ=Europe/Athens and TZ=America/New_York too (see package.json): a
+// calendar week is 169 hours when the clocks go back and 167 when they go
+// forward. Dates are built in local time so the checks hold in any zone.
+
+const localSec = (year, monthIndex, day, hour, minute = 0) =>
+  Math.floor(new Date(year, monthIndex, day, hour, minute).getTime() / 1000);
+
+const assertWholeWeeks = (series, label) => {
+  for (const [index, point] of series.entries()) {
+    const monday = new Date(point.weekStart * 1000);
+    assert.equal(monday.getDay(), 1, `${label}: ${point.key} starts on a Monday`);
+    assert.equal(point.key, weekKeyOf(point.weekStart * 1000), `${label}: ${point.key} is its own week`);
+    if (index > 0) {
+      const previous = new Date(series[index - 1].weekStart * 1000);
+      previous.setDate(previous.getDate() + 7);
+      assert.equal(weekKeyOf(previous.getTime()), point.key, `${label}: weeks follow each other`);
+    }
+  }
+};
+
+{
+  // Europe and the US go back an hour on 25 Oct and 1 Nov 2026.
+  const autumn = [
+    session("before", localSec(2026, 9, 20, 18), [exercise("T1061", [{ reps: 5, weightKg: 100 }])]),
+    session("after", localSec(2026, 10, 25, 18), [exercise("T1061", [{ reps: 5, weightKg: 100 }, { reps: 5, weightKg: 100 }])]),
+    // Late on a Sunday: the last hour of a 169-hour week.
+    session("sunday-late", localSec(2026, 10, 29, 23, 30), [exercise("T1041", [{ reps: 8, weightKg: 60 }])])
+  ];
+  const autumnNow = new Date(2026, 10, 29, 23, 45).getTime();
+  const autumnAnalytics = buildStrengthAnalytics(autumn, 90);
+  const autumnSeries = buildWeekSeries(autumnAnalytics.weeks, 90, autumnNow);
+  assertWholeWeeks(autumnSeries, "autumn");
+  assert.equal(autumnSeries.at(-1).key, "20261123", "the series ends on the current week");
+  assert.equal(autumnSeries.reduce((n, point) => n + point.sets, 0), 4, "every set lands in a week");
+  assert.equal(autumnSeries.reduce((n, point) => n + point.sessions, 0), 3, "every session lands in a week");
+  assert.deepEqual(
+    autumnSeries.filter((point) => point.sessions > 0).map((point) => [point.key, point.sessions, point.sets]),
+    [["20261019", 1, 1], ["20261123", 2, 3]]
+  );
+  // A muscle's weekly sets use the same weeks.
+  assert.deepEqual(
+    autumnAnalytics.muscleById.quads.weekly.map((point) => point.key),
+    autumnAnalytics.weeks.map((week) => week.key)
+  );
+}
+
+{
+  // Europe and the US go forward an hour on 28 and 14 Mar 2027.
+  const spring = [
+    session("march", localSec(2027, 2, 10, 7), [exercise("T1061", [{ reps: 5, weightKg: 100 }])]),
+    session("april", localSec(2027, 3, 5, 0, 30), [exercise("T1061", [{ reps: 5, weightKg: 100 }])])
+  ];
+  const springSeries = buildWeekSeries(buildStrengthAnalytics(spring, 60).weeks, 60, new Date(2027, 3, 5, 9).getTime());
+  assertWholeWeeks(springSeries, "spring");
+  assert.equal(springSeries.at(-1).key, "20270405");
+  assert.equal(springSeries.reduce((n, point) => n + point.sessions, 0), 2, "every session lands in a week");
+}
 
 // An empty history must not throw or divide by zero.
 const emptyAnalytics = buildStrengthAnalytics([], 90);

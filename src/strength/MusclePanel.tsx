@@ -11,7 +11,8 @@ import {
   metricValue,
   type HeatMetric,
   type MuscleStat,
-  type MuscleWeekPoint
+  type MuscleWeekPoint,
+  weekKeyOf
 } from "./strengthAnalytics";
 import { formatDurationSeconds } from "../training/formatters";
 
@@ -347,8 +348,6 @@ function weeklyTrend(weekly: MuscleWeekPoint[]): WeeklyTrend | undefined {
   };
 }
 
-const WEEK_SECONDS = 7 * 24 * 60 * 60;
-
 /**
  * Weekly credited sets, scaled against this muscle's own busiest week and
  * painted in the muscle's own colour. Columns take their strength from their
@@ -372,7 +371,7 @@ function MuscleTrend({ weekly }: { weekly: MuscleWeekPoint[] }) {
         : Minus;
 
   const mean = weekly.reduce((total, point) => total + point.sets, 0) / weekly.length;
-  const nowSec = Date.now() / 1000;
+  const thisWeek = weekKeyOf(Date.now());
 
   return (
     <section className="muscle-trend">
@@ -405,14 +404,11 @@ function MuscleTrend({ weekly }: { weekly: MuscleWeekPoint[] }) {
           {weekly.map((point, index) => {
             // The last bucket is only a partial week when today still sits
             // inside it — otherwise it is a finished week like any other.
-            const inProgress =
-              index === weekly.length - 1 &&
-              nowSec >= point.weekStart &&
-              nowSec < point.weekStart + WEEK_SECONDS;
+            const inProgress = index === weekly.length - 1 && point.key === thisWeek;
             const share = point.sets / peak;
             return (
               <span
-                key={point.weekStart}
+                key={point.key}
                 className="muscle-trend-bar"
                 data-progress={inProgress ? "" : undefined}
                 style={{ "--i": index, "--v": share } as CSSProperties}

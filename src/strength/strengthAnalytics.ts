@@ -15,6 +15,7 @@ import type {
   UnitSystem
 } from "../../electron/types";
 import { resolveExerciseName } from "../training/exerciseNames";
+import { getLocalHappenDayKey } from "../training/formatters";
 import { kilogramsToDisplayWeight, weightUnit } from "../units/units";
 import {
   MUSCLES,
@@ -33,6 +34,8 @@ export interface MuscleExerciseShare {
 
 /** One week of credited sets for a single muscle, for the detail sparkline. */
 export interface MuscleWeekPoint {
+  /** The week, as `weekKeyOf` names it. */
+  key: string;
   weekStart: number;
   label: string;
   sets: number;
@@ -87,6 +90,8 @@ export interface ExerciseStat {
 }
 
 export interface WeekBucket {
+  /** The week, as `weekKeyOf` names it. Weeks are matched by this, not by `weekStart`. */
+  key: string;
   /** Epoch seconds of the Monday that starts the week. */
   weekStart: number;
   label: string;
@@ -188,11 +193,66 @@ export function startOfWeekMs(timestampMs: number): number {
   return date.getTime();
 }
 
+/**
+ * The week `timestampMs` falls in, named by its Monday's local date (YYYYMMDD).
+ * Weeks are matched by this name, never by timestamp: a calendar week is 167 or
+ * 169 hours long when the clocks change, so a week start stepped or compared in
+ * milliseconds drifts off the Monday and no longer finds its week.
+ */
+export function weekKeyOf(timestampMs: number): string {
+  return getLocalHappenDayKey(new Date(startOfWeekMs(timestampMs)));
+}
+
 function weekLabel(weekStartMs: number): string {
   return formatDate(new Date(weekStartMs), {
     month: "short",
     day: "numeric"
   });
+}
+
+export interface WeekPoint {
+  key: string;
+  /** Epoch seconds of the Monday that starts the week. */
+  weekStart: number;
+  label: string;
+  sessions: number;
+  sets: number;
+  volumeKg: number;
+}
+
+/**
+ * Every week of the last `windowDays` days, oldest first, zero-filled. The
+ * analytics only bucket weeks that had a session, so a week off would otherwise
+ * close up and the chart would read as an unbroken streak. Weeks advance on the
+ * calendar (seven days, not 7 × 24 hours) and find their bucket by key.
+ */
+export function buildWeekSeries(
+  weeks: readonly WeekBucket[],
+  windowDays: number,
+  nowMs: number = Date.now()
+): WeekPoint[] {
+  const byKey = new Map(weeks.map((week) => [week.key, week]));
+  const windowStart = new Date(nowMs);
+  windowStart.setDate(windowStart.getDate() - (windowDays - 1));
+  const monday = new Date(startOfWeekMs(windowStart.getTime()));
+  const lastKey = weekKeyOf(nowMs);
+  const points: WeekPoint[] = [];
+
+  // YYYYMMDD keys sort as dates do.
+  for (let key = getLocalHappenDayKey(monday); key <= lastKey; key = getLocalHappenDayKey(monday)) {
+    const bucket = byKey.get(key);
+    points.push({
+      key,
+      weekStart: Math.floor(monday.getTime() / 1000),
+      label: weekLabel(monday.getTime()),
+      sessions: bucket?.sessions ?? 0,
+      sets: bucket?.sets ?? 0,
+      volumeKg: bucket?.volumeKg ?? 0
+    });
+    monday.setDate(monday.getDate() + 7);
+  }
+
+  return points;
 }
 
 function emptyMuscleStat(muscle: MuscleId): MuscleStat {
@@ -266,10 +326,10 @@ export function buildStrengthAnalytics(
   // Per-muscle exercise credit, resolved into topExercises at the end.
   const muscleExercises = new Map<MuscleId, Map<string, number>>();
   const muscleSessionIds = new Map<MuscleId, Set<string>>();
-  // Credited sets per muscle per week (keyed by the week's start in ms).
-  const muscleWeeks = new Map<MuscleId, Map<number, number>>();
+  // Credited sets per muscle per week (keyed by `weekKeyOf`).
+  const muscleWeeks = new Map<MuscleId, Map<string, number>>();
   const exercises = new Map<string, ExerciseAccumulator>();
-  const weeks = new Map<number, WeekBucket>();
+  const weeks = new Map<string, WeekBucket>();
   const balance: PatternBalance = { push: 0, pull: 0, legs: 0, core: 0 };
 
   let totalSets = 0;
@@ -292,11 +352,13 @@ export function buildStrengthAnalytics(
     totalTrainingLoad += session.trainingLoad ?? summary.trainingLoad ?? 0;
     totalCalories += session.calories ?? summary.calories ?? 0;
 
-    const weekKey = at ? startOfWeekMs(at * 1000) : undefined;
-    if (weekKey !== undefined && !weeks.has(weekKey)) {
+    const weekStartMs = at ? startOfWeekMs(at * 1000) : undefined;
+    const weekKey = weekStartMs !== undefined ? weekKeyOf(weekStartMs) : undefined;
+    if (weekStartMs !== undefined && weekKey !== undefined && !weeks.has(weekKey)) {
       weeks.set(weekKey, {
-        weekStart: Math.floor(weekKey / 1000),
-        label: weekLabel(weekKey),
+        key: weekKey,
+        weekStart: Math.floor(weekStartMs / 1000),
+        label: weekLabel(weekStartMs),
         sessions: 0,
         sets: 0,
         volumeKg: 0,
@@ -423,7 +485,7 @@ export function buildStrengthAnalytics(
         muscleSessionIds.set(activation.muscle, sessionIds);
 
         if (weekKey !== undefined) {
-          const byWeek = muscleWeeks.get(activation.muscle) ?? new Map<number, number>();
+          const byWeek = muscleWeeks.get(activation.muscle) ?? new Map<string, number>();
           byWeek.set(weekKey, (byWeek.get(weekKey) ?? 0) + setCount * activation.share);
           muscleWeeks.set(activation.muscle, byWeek);
         }
@@ -441,7 +503,7 @@ export function buildStrengthAnalytics(
     }
   }
 
-  const weekList = [...weeks.values()].sort((a, b) => a.weekStart - b.weekStart);
+  const weekList = [...weeks.values()].sort((a, b) => a.key.localeCompare(b.key));
 
   for (const muscle of MUSCLES) {
     const stat = muscleById[muscle.id];
@@ -452,9 +514,10 @@ export function buildStrengthAnalytics(
       .slice(0, 5);
     const byWeek = muscleWeeks.get(muscle.id);
     stat.weekly = weekList.map((week) => ({
+      key: week.key,
       weekStart: week.weekStart,
       label: week.label,
-      sets: byWeek?.get(week.weekStart * 1000) ?? 0
+      sets: byWeek?.get(week.key) ?? 0
     }));
   }
 

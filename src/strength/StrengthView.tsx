@@ -58,12 +58,12 @@ import { StravaConnection } from "./StravaConnection";
 import { explorerExerciseName } from "./exerciseExplorerData";
 import {
   buildStrengthAnalytics,
+  buildWeekSeries,
   formatSets,
   pendingNotice,
-  startOfWeekMs,
   type ExerciseStat,
   type HeatMetric,
-  type WeekBucket
+  type WeekPoint
 } from "./strengthAnalytics";
 import "./strength.css";
 import "./exerciseExplorer.css";
@@ -125,8 +125,6 @@ const STRENGTH_METRIC_PREFERENCE = defineSelectionPreference<HeatMetric>({
 
 /** Chunks are drained in a loop; this caps a runaway backfill. */
 const MAX_SYNC_ROUNDS = 60;
-
-const MS_PER_WEEK = 604_800_000;
 
 /**
  * Lifts shown in the main-lift list, and sessions in the history grid. Five
@@ -343,42 +341,6 @@ function cadencePhrase(sessionsPerWeek: number): string {
     return t("About {{value1}} a week", { value1: String(formatNumber(sessionsPerWeek, { minimumFractionDigits: 1, maximumFractionDigits: 1 })) });
   }
   return t("About one every {{value1}} days", { value1: String(Math.round(7 / sessionsPerWeek)) });
-}
-
-interface WeekPoint {
-  weekStart: number;
-  label: string;
-  sessions: number;
-  sets: number;
-  volumeKg: number;
-}
-
-/**
- * Zero-filled weeks across the whole window. The analytics only bucket weeks
- * that had a session, so a week off would otherwise close up and the chart
- * would read as an unbroken streak.
- */
-function buildWeekSeries(weeks: WeekBucket[], windowDays: number): WeekPoint[] {
-  const byWeekStart = new Map(weeks.map((week) => [week.weekStart, week]));
-  const currentWeek = startOfWeekMs(Date.now());
-  const firstWeek = startOfWeekMs(Date.now() - (windowDays - 1) * 86_400_000);
-  const points: WeekPoint[] = [];
-
-  for (let at = firstWeek; at <= currentWeek; at += MS_PER_WEEK) {
-    const bucket = byWeekStart.get(Math.floor(at / 1000));
-    points.push({
-      weekStart: Math.floor(at / 1000),
-      label: formatDate(new Date(at), {
-        month: "short",
-        day: "numeric"
-      }),
-      sessions: bucket?.sessions ?? 0,
-      sets: bucket?.sets ?? 0,
-      volumeKg: bucket?.volumeKg ?? 0
-    });
-  }
-
-  return points;
 }
 
 interface RecentChange {
