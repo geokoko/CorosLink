@@ -6,6 +6,7 @@ import { CalendarDays, ChevronRight, Moon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { TrainingHubUpcomingWorkout } from "../../../electron/types";
 import { useHiddenNavItems } from "../../navigation/hiddenNav";
+import { plannedWorkoutKind } from "../../calendar/weekSportBreakdown";
 import { useUnitSystem } from "../../units/UnitSystemProvider";
 import {
   filterUpcomingWorkoutsFromToday,
@@ -13,7 +14,6 @@ import {
   formatUpcomingWorkoutDetailLine,
   formatUpcomingWorkoutRowStats,
   formatUpcomingWorkoutStats,
-  inferUpcomingWorkoutCategory,
   isUpcomingWorkoutToday
 } from "../formatters";
 
@@ -131,7 +131,7 @@ export function UpcomingWorkoutsPanel({ workouts, size, onOpenWorkout }: Upcomin
                           </strong>
                         )}
                         <span className="training-upcoming-tag">
-                          {t(inferUpcomingWorkoutCategory(workout.name))}
+                          {t(plannedWorkoutKind(workout))}
                         </span>
                       </div>
                       {rowStats ? (
@@ -166,7 +166,7 @@ function TodayWorkoutCard({
 }) {
   useLanguage();
   const { unitSystem } = useUnitSystem();
-  const category = inferUpcomingWorkoutCategory(workout.name);
+  const category = plannedWorkoutKind(workout);
   const detailLine = formatUpcomingWorkoutDetailLine(
     t(category),
     workout.volume,

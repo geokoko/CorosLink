@@ -90,6 +90,15 @@ assert.equal(
   false
 );
 
+// The sport comes from the program, or from the schedule entry without one.
+const sportOf = (program, entity) =>
+  parseUpcomingWorkouts(
+    { entities: [{ happenDay: 20260627, ...entity }], programs: [{ name: "Upper A", ...program }] },
+    "20260627"
+  )[0]?.sportType;
+assert.equal(sportOf({ sportType: 4 }, { sportType: 1 }), 4);
+assert.equal(sportOf({}, { sportType: 4 }), 4);
+
 const workouts = workoutsToday;
 assert.equal(workouts[0]?.name, "Rolling 400s");
 assert.equal(workouts[0]?.volume, "13 set(s)");

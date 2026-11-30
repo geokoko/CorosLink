@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Upcoming Workouts names the right sport.** Training Hub's Upcoming Workouts labelled every workout by guessing from its name with running terms, so a planned strength workout such as "Upper A" said "Run". Like the Overview, it now labels a run by its name (Easy, Long, Intervals…) and anything else by its sport.
+
 ## [0.1.85] - 2026-11-26
 
 ### Added

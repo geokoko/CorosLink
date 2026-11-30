@@ -3857,7 +3857,7 @@ export function parseUpcomingWorkouts(
       name: resolveUpcomingWorkoutName(program, entity),
       volume: formatUpcomingWorkoutVolume(program, entity),
       trainingLoad: resolveUpcomingWorkoutLoad(program, entity),
-      sportType: toOptionalNumber(program?.sportType),
+      sportType: toOptionalNumber(program?.sportType ?? entity.sportType),
       sortNo: toOptionalNumber(entity.sortNoInSchedule ?? entity.sortNo),
       exercises: parseScheduledExercises(program)
     });

@@ -8,7 +8,10 @@ import {
   workoutSportFromType
 } from "../../electron/workoutCapabilities";
 import { activityMovingSeconds } from "../../electron/activityTime";
-import { parseUpcomingWorkoutDistanceKm } from "../training/formatters";
+import {
+  inferUpcomingWorkoutCategory,
+  parseUpcomingWorkoutDistanceKm
+} from "../training/formatters";
 import type { SportColorCategory } from "../training/sportColors";
 import { resolveSportName } from "../training/sportTypes";
 import type { CalendarDay } from "./calendarTypes";
@@ -166,6 +169,18 @@ function activityGroup(activity: TrainingHubActivity) {
 export function scheduledSportFamily(sportType: number | undefined): WeekSportFamily {
   const sport = workoutSportFromType(sportType);
   return sport ? PROGRAM_SPORT_FAMILY[sport] : activitySportFamily(sportType);
+}
+
+/**
+ * What kind of workout is planned, as a label to translate: "Easy", "Intervals"…
+ * for runs, the sport itself for everything else. The name alone can't tell:
+ * `inferUpcomingWorkoutCategory` only knows runs and calls the rest "Run".
+ */
+export function plannedWorkoutKind(workout: { name: string; sportType?: number }): string {
+  const family = scheduledSportFamily(workout.sportType);
+  return family === "run"
+    ? inferUpcomingWorkoutCategory(workout.name)
+    : WEEK_SPORT_FAMILY_META[family].label;
 }
 
 function scheduledGroup(entry: TrainingHubScheduledWorkoutEntry) {

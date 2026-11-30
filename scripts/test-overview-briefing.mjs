@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { plannedWorkoutKind } from "../src/calendar/weekSportBreakdown.ts";
 import { buildReadiness } from "../src/overview/overviewBriefingModel.ts";
 
 const now = Date.UTC(2026, 9, 19, 8, 0, 0);
@@ -49,5 +50,15 @@ assert.equal(buildReadiness(snapshot({ recoveredAt }), [], { localOnly: true, no
 // A COROS recovery % still leads in Local-Only Mode when a COROS session provides one.
 const both = buildReadiness(snapshot({ recoveryPct: 35, recoveredAt }), [], local);
 assert.deepEqual([both.tone, both.percent, both.hoursLeft], ["low", 35, undefined]);
+
+// Upcoming workouts (Overview and Training Hub): only a run is labelled by its
+// name; anything else by its sport, never "Run".
+assert.equal(plannedWorkoutKind({ name: "Upper A", sportType: 4 }), "Strength");
+assert.equal(plannedWorkoutKind({ name: "Easy pull day", sportType: 4 }), "Strength");
+assert.equal(plannedWorkoutKind({ name: "Gym Bike Zone 2", sportType: 2 }), "Bike");
+assert.equal(plannedWorkoutKind({ name: "Long trail", sportType: 5 }), "Trail Run");
+assert.equal(plannedWorkoutKind({ name: "Easy 5 km", sportType: 1 }), "Easy");
+assert.equal(plannedWorkoutKind({ name: "Morning run", sportType: 1 }), "Run");
+assert.equal(plannedWorkoutKind({ name: "Upper A" }), "Other");
 
 console.log("Overview briefing passed: Connected Mode keeps the COROS-app wording; Local-Only Mode shows the watch's recovery time or asks for a sync in CorosLink.");

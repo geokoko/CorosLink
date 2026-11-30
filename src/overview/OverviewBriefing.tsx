@@ -28,6 +28,7 @@ import type {
 } from "../../electron/types";
 import {
   activitySportFamily,
+  plannedWorkoutKind,
   scheduledSportFamily,
   WEEK_SPORT_FAMILY_META,
   type WeekSportFamily
@@ -42,8 +43,7 @@ import {
   formatDurationSeconds,
   formatUpcomingWorkoutDate,
   formatUpcomingWorkoutVolumeDisplay,
-  getLocalHappenDayKey,
-  inferUpcomingWorkoutCategory
+  getLocalHappenDayKey
 } from "../training/formatters";
 import { isCyclingSportType, isSwimSportType, resolveSportName } from "../training/sportTypes";
 import type { TrainingHubSnapshot } from "../training/types";
@@ -127,11 +127,6 @@ function sportColor(family: WeekSportFamily): string {
 
 function sportStyle(family: WeekSportFamily): CSSProperties {
   return { "--overview-sport": sportColor(family) } as CSSProperties;
-}
-
-/** "Easy", "Intervals"… for runs, the sport itself for everything else. */
-function workoutKind(workout: TrainingHubUpcomingWorkout, family: WeekSportFamily): string {
-  return t(family === "run" ? inferUpcomingWorkoutCategory(workout.name) : WEEK_SPORT_FAMILY_META[family].label);
 }
 
 function workoutStats(workout: TrainingHubUpcomingWorkout, unitSystem: Parameters<typeof formatUpcomingWorkoutVolumeDisplay>[1]): string {
@@ -824,7 +819,7 @@ function TodayCard({
                       workout.name.trim()
                     )}
                   </h2>
-                  <p>{[workoutKind(workout, family), stats].filter(Boolean).join(" · ")}</p>
+                  <p>{[t(plannedWorkoutKind(workout)), stats].filter(Boolean).join(" · ")}</p>
                 </div>
                 {open ? <ChevronRight className="overview-session-chevron" size={16} aria-hidden="true" /> : null}
               </article>
