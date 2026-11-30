@@ -430,6 +430,25 @@ export function workoutSportFromType(value: unknown): WorkoutSport | undefined {
   );
 }
 
+/**
+ * Sets in a planned strength workout: each training step's sets, times the
+ * rounds of the group (superset) it belongs to. Warm-up, cool-down and rest
+ * steps aren't sets, as in the Coach's plan preview. Takes COROS program
+ * exercises or the ones parsed from them, which have no exerciseType.
+ */
+export function plannedStrengthSets(exercises: unknown): number {
+  const items = (Array.isArray(exercises) ? exercises : []).filter(
+    (item): item is Record<string, unknown> => Boolean(item) && typeof item === "object"
+  );
+  const setsOf = (item: Record<string, unknown>): number => Math.max(1, Math.round(Number(item.sets) || 1));
+  const rounds = new Map(
+    items.filter((item) => item.isGroup).map((group) => [String(group.id), setsOf(group)])
+  );
+  return items
+    .filter((item) => !item.isGroup && Number(item.exerciseType ?? 2) === 2)
+    .reduce((total, item) => total + setsOf(item) * (rounds.get(String(item.groupId)) ?? 1), 0);
+}
+
 export function workoutSportType(sport: WorkoutSport | undefined): SportCapability["sportType"] {
   return WORKOUT_SPORT_CAPABILITIES[sport ?? "run"].sportType;
 }

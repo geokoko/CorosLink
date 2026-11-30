@@ -15,7 +15,8 @@ import {
 } from "../units/units";
 import {
   decodeCorosIntensity,
-  formatWorkoutIntensity
+  formatWorkoutIntensity,
+  plannedStrengthSets
 } from "../../electron/workoutCapabilities";
 
 /**
@@ -487,6 +488,39 @@ function computeTotals(nodes: ScheduledNodeView[]): ScheduledStructureTotals {
   };
 }
 
+/** The raw program's exercises, when the entry has any. */
+function rawExercisesOf(
+  entry: Pick<TrainingHubScheduledWorkoutEntry, "rawProgram">
+): unknown[] | undefined {
+  const exercises = objectRecord(entry.rawProgram)?.exercises;
+  return Array.isArray(exercises) && exercises.length > 0 ? exercises : undefined;
+}
+
+/** Sets in a planned strength workout, read from where its view is built. */
+export function scheduledStrengthSets(
+  entry: Pick<TrainingHubScheduledWorkoutEntry, "exercises" | "rawProgram">
+): number {
+  return plannedStrengthSets(rawExercisesOf(entry) ?? entry.exercises);
+}
+
+/** Weight lifted over a planned strength workout, in kg, counting every round. */
+export function plannedLiftedKg(nodes: readonly ScheduledNodeView[]): number {
+  const stepKg = (step: ScheduledStepView): number =>
+    (step.sets ?? 1) *
+    (step.reps ?? 0) *
+    (step.weightUnit === "lb"
+      ? (step.weight ?? 0) / POUNDS_PER_KILOGRAM
+      : (step.weight ?? 0));
+  return nodes.reduce(
+    (total, node) =>
+      total +
+      (node.type === "step"
+        ? stepKg(node.step)
+        : node.repeat * node.steps.reduce((sum, step) => sum + stepKg(step), 0)),
+    0
+  );
+}
+
 export function buildScheduledWorkoutView(
   entry: Pick<
     TrainingHubScheduledWorkoutEntry,
@@ -495,13 +529,10 @@ export function buildScheduledWorkoutView(
   unitSystem: UnitSystem
 ): ScheduledStructureView {
   const rawProgram = objectRecord(entry.rawProgram);
-  const hasRawExercises =
-    rawProgram !== undefined &&
-    Array.isArray(rawProgram.exercises) &&
-    rawProgram.exercises.length > 0;
+  const hasRawExercises = rawExercisesOf(entry) !== undefined;
 
   const swim = Number(entry.sportType) === 3;
-  const nodes = hasRawExercises
+  const nodes = rawProgram && hasRawExercises
     ? buildFromRawProgram(rawProgram, unitSystem, swim)
     : buildFromParsedExercises(entry.exercises ?? [], unitSystem, swim);
 

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Set counts on planned strength workouts.** The calendar showed how many exercises a planned strength workout has and called them sets, so seven exercises with 22 sets read "7 sets". It now counts the sets, as the Coach's plan preview does: every superset round counts, and warm-up, cool-down and rest steps don't. The workout's details show the same number, and their weight lifted counts every round too.
+
 ## [0.1.85] - 2026-11-26
 
 ### Added

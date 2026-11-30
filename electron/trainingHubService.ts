@@ -120,6 +120,7 @@ import {
 } from "./corosWorkoutEditor";
 import {
   WORKOUT_SPORT_CAPABILITIES,
+  plannedStrengthSets,
   resolveWorkoutExerciseName,
   workoutExerciseId,
   workoutExerciseMedia,
@@ -4009,7 +4010,7 @@ function formatUpcomingWorkoutVolume(
   entity: Record<string, unknown>
 ): string | undefined {
   const sportData = pickObject(entity, ["sportData"]);
-  const setCount = resolveWorkoutSetCount(program);
+  const setCount = resolveWorkoutSetCount(program, entity);
 
   if (setCount > 1) {
     return `${setCount} set(s)`;
@@ -4086,10 +4087,18 @@ function resolveWorkoutDistanceMeters(
 }
 
 function resolveWorkoutSetCount(
-  program: Record<string, unknown> | undefined
+  program: Record<string, unknown> | undefined,
+  entity: Record<string, unknown>
 ): number {
   if (!program) {
     return 0;
+  }
+
+  // For strength, exerciseNum counts exercises, not their sets.
+  if (workoutSportFromType(program.sportType ?? entity.sportType) === "strength") {
+    return Array.isArray(program.exercises) && program.exercises.length > 0
+      ? plannedStrengthSets(program.exercises)
+      : Math.round(toOptionalNumber(program.totalSets) ?? toOptionalNumber(program.sets) ?? 0);
   }
 
   const exerciseNum = toOptionalNumber(program.exerciseNum);

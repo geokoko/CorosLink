@@ -50,6 +50,8 @@ import {
 import { resolveSportName } from "../training/sportTypes";
 import {
   buildScheduledWorkoutView,
+  plannedLiftedKg,
+  scheduledStrengthSets,
   formatStepDistanceLabel,
   formatStepTimeLabel,
   type ScheduledNodeView,
@@ -270,7 +272,11 @@ export function ScheduledWorkoutDetail({
             ) : null}
           </div>
           {isStrength ? (
-            <StrengthStructure view={view} unitSystem={unitSystem} />
+            <StrengthStructure
+              view={view}
+              totalSets={scheduledStrengthSets(entry)}
+              unitSystem={unitSystem}
+            />
           ) : (
             <CardioStructure
               view={view}
@@ -487,24 +493,16 @@ function formatTonnage(kg: number, unitSystem: UnitSystem): string {
 
 function StrengthStructure({
   view,
+  totalSets,
   unitSystem
 }: {
   view: ScheduledStructureView;
+  totalSets: number;
   unitSystem: UnitSystem;
 }) {
   useLanguage();
   const steps = flatSteps(view);
-  const totalSets = steps.reduce((sum, step) => sum + (step.sets ?? 1), 0);
-  const tonnage = steps.reduce(
-    (sum, step) =>
-      sum +
-      (step.sets ?? 1) *
-        (step.reps ?? 0) *
-        (step.weightUnit === "lb"
-          ? (step.weight ?? 0) / POUNDS_PER_KILOGRAM
-          : (step.weight ?? 0)),
-    0
-  );
+  const tonnage = plannedLiftedKg(view.nodes);
 
   return (
     <>

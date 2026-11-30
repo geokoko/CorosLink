@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { buildPlanPreview, buildWorkoutPayload } from "../dist-electron/corosWorkoutBuilder.js";
 import { parseUpcomingWorkouts } from "../dist-electron/trainingHubService.js";
 
 const fixture = {
@@ -100,5 +101,39 @@ assert.equal(workouts[2]?.volume, "15 set(s)");
 assert.equal(workouts[3]?.volume, "7.00km");
 assert.equal(workouts[3]?.trainingLoad, undefined);
 assert.equal(workouts[4]?.volume, "7.50km");
+
+// A strength workout shows its sets, not how many exercises it has (exerciseNum).
+const strengthVolume = (program, entity = {}) =>
+  parseUpcomingWorkouts(
+    {
+      entities: [{ happenDay: 20260627, planProgramId: "201", ...entity }],
+      programs: [{ id: "p201", idInPlan: 201, name: "Upper A", ...program }]
+    },
+    "20260627"
+  )[0]?.volume;
+const upperA = [3, 3, 4, 3, 3, 3, 3].map((sets, index) => ({ id: String(index + 1), groupId: "0", exerciseType: 2, sets }));
+assert.equal(strengthVolume({ sportType: 4, exerciseNum: 7, totalSets: 7, exercises: upperA }), "22 set(s)");
+assert.equal(strengthVolume({ exerciseNum: 7, exercises: upperA }, { sportType: 4 }), "22 set(s)");
+// Warm-up and cool-down steps aren't sets, so the Coach's plan preview agrees.
+const upperASteps = [
+  { kind: "warmup", target_type: "time", target_duration_seconds: 300 },
+  ...upperA.map(({ sets }, index) => ({
+    kind: "training",
+    exercise_name: `Exercise ${index + 1}`,
+    exercise_id: String(100 + index),
+    target_type: "reps",
+    target_reps: 8,
+    sets
+  })),
+  { kind: "cooldown", target_type: "time", target_duration_seconds: 300 }
+];
+assert.equal(strengthVolume(buildWorkoutPayload("Upper A", upperASteps, "strength")), "22 set(s)");
+assert.equal(
+  buildPlanPreview("draft", { name: "Plan", workouts: [{ key: "a", name: "Upper A", sport: "strength", steps: upperASteps }] })
+    .entries[0].volume,
+  "22 sets"
+);
+assert.equal(strengthVolume({ sportType: 4, exerciseNum: 7, totalSets: 22 }), "22 set(s)");
+assert.equal(strengthVolume({ sportType: 4, exerciseNum: 7 }), undefined);
 
 console.log("upcoming workout parsing tests passed");

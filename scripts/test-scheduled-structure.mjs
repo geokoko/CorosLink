@@ -8,6 +8,8 @@ const modUrl = pathToFileURL(
 );
 const {
   buildScheduledWorkoutView,
+  plannedLiftedKg,
+  scheduledStrengthSets,
   formatStepDistanceLabel,
   formatStepTimeLabel
 } = await import(`${modUrl.href}?cacheBust=${Date.now()}`);
@@ -252,6 +254,52 @@ assert.equal(fallbackStrength.nodes[0].step.sets, 4);
 assert.equal(fallbackStrength.nodes[0].step.reps, 8);
 assert.equal(fallbackStrength.nodes[0].step.weight, 80);
 assert.equal(fallbackStrength.nodes[0].step.weightUnit, "kg");
+
+// --- planned strength sets: the same count as the calendar chip ---
+assert.equal(scheduledStrengthSets({ exercises: [{ name: "Bench Press", sets: 4 }] }), 4);
+assert.equal(scheduledStrengthSets({}), 0);
+const strengthSets = (exercises) =>
+  scheduledStrengthSets({ rawProgram: { sportType: 4, exercises } });
+// Seven exercises, 22 sets.
+assert.equal(
+  strengthSets([3, 3, 4, 3, 3, 3, 3].map((sets, index) => ({ id: String(index + 1), groupId: "0", exerciseType: 2, sets }))),
+  22
+);
+// Three rounds of a two-exercise superset plus a single, with a warm-up, a rest
+// and a cool-down, which aren't sets.
+assert.equal(
+  strengthSets([
+    { id: 6, groupId: "0", exerciseType: 1, sets: 1 },
+    { id: 1, isGroup: true, groupId: "0", exerciseType: 0, sets: 3 },
+    { id: 2, groupId: "1", exerciseType: 2, sets: 1 },
+    { id: 3, groupId: "1", exerciseType: 2, sets: 1 },
+    { id: 4, groupId: "1", exerciseType: 4, sets: 1 },
+    { id: 5, groupId: "0", exerciseType: 2, sets: 2 },
+    { id: 7, groupId: "0", exerciseType: 3, sets: 1 }
+  ]),
+  8
+);
+// No training step means no sets; the parsed exercises don't know the step kinds.
+assert.equal(
+  scheduledStrengthSets({
+    rawProgram: { exercises: [{ id: 1, exerciseType: 1, sets: 1 }] },
+    exercises: [{ name: "Warm-up", sets: 1 }]
+  }),
+  0
+);
+
+// --- weight lifted: sets x reps x weight, for every round, in kg ---
+const lift = (sets, reps, weight, weightUnit = "kg") => ({ sets, reps, weight, weightUnit });
+assert.equal(plannedLiftedKg([]), 0);
+assert.equal(
+  plannedLiftedKg([
+    { type: "step", step: lift(4, 8, 80) },
+    { type: "repeat", repeat: 3, steps: [lift(1, 10, 20), lift(1, 12, 10)] },
+    { type: "step", step: { name: "Plank", sets: 3 } }
+  ]),
+  4 * 8 * 80 + 3 * (10 * 20 + 12 * 10)
+);
+assert.ok(Math.abs(plannedLiftedKg([{ type: "step", step: lift(1, 10, 100, "lb") }]) - 453.59237) < 0.01);
 
 // --- empty entry ---
 const empty = buildScheduledWorkoutView({}, "metric");
