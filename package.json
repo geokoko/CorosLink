@@ -42,7 +42,7 @@
     "test:route-engine": "node --experimental-strip-types --import ./scripts/register-ts-ext.mjs scripts/test-route-engine.mjs",
     "test:sketch": "npm run build:electron && node scripts/test-sketch-geometry.mjs",
     "test:greetings": "node --experimental-strip-types scripts/test-greetings.mjs",
-    "test:sport-colors": "node --experimental-strip-types scripts/test-sport-colors.mjs",
+    "test:sport-colors": "node --experimental-strip-types --import ./scripts/register-ts-ext.mjs scripts/test-sport-colors.mjs",
     "test:selection-preferences": "node --experimental-strip-types scripts/test-selection-preferences.mjs",
     "test:calendar-event-timing": "npm run build:electron && node --test scripts/test-calendar-event-timing.mjs scripts/test-calendar-workout-events.mjs scripts/test-apple-calendar.mjs scripts/test-google-calendar.mjs && electron scripts/test-calendar-event-settings.cjs && electron scripts/test-calendar-workout-event-ui.cjs",
     "test:calendar-sync-status": "node --experimental-strip-types scripts/test-calendar-sync-status.mjs",

@@ -43,10 +43,7 @@ import {
   formatUpcomingWorkoutVolumeDisplay,
   inferUpcomingWorkoutCategory
 } from "../training/formatters";
-import {
-  sportColorCategory,
-  type SportColorCategory
-} from "../training/sportColors";
+import { scheduledSportColorCategory } from "../training/sportColors";
 import { resolveSportName } from "../training/sportTypes";
 import {
   buildScheduledWorkoutView,
@@ -89,22 +86,19 @@ const KIND_ORDER: ScheduledStepKind[] = [
 
 /**
  * Scheduled workouts carry COROS *program* sport codes (1–9), not activity
- * codes — resolve them via the shared workout capabilities so icons/colors
- * stay in sync with the workout editor.
+ * codes — resolve them via the shared workout capabilities so icons stay in
+ * sync with the workout editor (colors: `scheduledSportColorCategory`).
  */
-const SPORT_VIEW: Record<
-  WorkoutSport,
-  { category: SportColorCategory; icon: LucideIcon }
-> = {
-  run: { category: "run", icon: Footprints },
-  trailRun: { category: "trail", icon: Mountain },
-  bike: { category: "bike", icon: Bike },
-  swim: { category: "other", icon: Waves },
-  strength: { category: "strength", icon: Dumbbell },
-  hyrox: { category: "other", icon: Activity },
-  indoorClimb: { category: "other", icon: Mountain },
-  bouldering: { category: "other", icon: Mountain },
-  xcSki: { category: "other", icon: Snowflake }
+const SPORT_ICON: Record<WorkoutSport, LucideIcon> = {
+  run: Footprints,
+  trailRun: Mountain,
+  bike: Bike,
+  swim: Waves,
+  strength: Dumbbell,
+  hyrox: Activity,
+  indoorClimb: Mountain,
+  bouldering: Mountain,
+  xcSki: Snowflake
 };
 
 function stepMagnitudeLabel(
@@ -157,9 +151,7 @@ export function ScheduledWorkoutDetail({
     [entry, unitSystem, getLocale()]
   );
   const sport = workoutSportFromType(entry.sportType);
-  const sportMeta = sport ? SPORT_VIEW[sport] : undefined;
-  const category =
-    sportMeta?.category ?? sportColorCategory(entry.sportType);
+  const category = scheduledSportColorCategory(entry.sportType);
   const sportName = sport
     ? WORKOUT_SPORT_CAPABILITIES[sport].label
     : (resolveSportName({ sportType: entry.sportType }, sportTypes) ??
@@ -171,7 +163,7 @@ export function ScheduledWorkoutDetail({
   const showCategoryChip =
     category === "run" || category === "trail" || workoutCategory !== "Run";
   const isStrength = sport === "strength";
-  const SportIcon = sportMeta?.icon ?? Activity;
+  const SportIcon = sport ? SPORT_ICON[sport] : Activity;
 
   const rise = (delay: number) =>
     reduceMotion

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Planned workouts on the calendar take their sport's colour.** A planned strength, bike or swim workout was coloured by guessing from its name with running terms, so anything not named like a run ("Upper A", "Gym Bike Zone 2") showed in the green Run colour, while the same workout turned red or yellow once completed. Planned workouts now use their sport's colour, including colours you changed in Settings, as completed ones do. Only a planned road run whose name says how hard it is (easy, long, intervals, tempo, race…) keeps that shade. The grid and the agenda now follow the same rule: plain runs take the Running colour in both, and trail runs are always the Trail colour.
+
 ## [0.1.85] - 2026-11-26
 
 ### Added

@@ -15,7 +15,7 @@ import {
   formatUpcomingWorkoutVolumeDisplay,
   inferUpcomingWorkoutCategory
 } from "../training/formatters";
-import { sportColorCategory } from "../training/sportColors";
+import { plannedWorkoutTint, sportColorCategory } from "../training/sportColors";
 import { isSwimSportType } from "../training/sportTypes";
 import {
   CALENDAR_DRAG_COPY_ONLY_MIME,
@@ -64,8 +64,10 @@ interface DayCellProps {
   busy: boolean;
 }
 
-function categoryClass(name: string): string {
-  return `calendar-cat-${inferUpcomingWorkoutCategory(name).toLowerCase()}`;
+// Color a planned-only chip by its sport, as completed chips are; road runs
+// keep their intensity shade when the name states one.
+function plannedClass(scheduled: TrainingHubScheduledWorkoutEntry): string {
+  return `calendar-${plannedWorkoutTint(scheduled.sportType, inferUpcomingWorkoutCategory(scheduled.name))}`;
 }
 
 // Color a completed activity chip by sport, matching the training heatmap.
@@ -182,7 +184,6 @@ function PairChip({
         className={[
           "calendar-chip",
           "calendar-chip-paired",
-          categoryClass(scheduled.name),
           sportClass(activity),
           selectable && "is-selection-enabled",
           selected && "is-selected",
@@ -251,7 +252,7 @@ function PairChip({
       className={[
         "calendar-chip",
         "calendar-chip-planned",
-        categoryClass(scheduled.name),
+        plannedClass(scheduled),
         selectable && "is-selection-enabled",
         selected && "is-selected",
         copied && "is-copied",

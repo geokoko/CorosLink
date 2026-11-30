@@ -11,6 +11,13 @@
   --sport-bike: #e6b800;
   --sport-other: #7fd8cf;
 
+  /* Intensity shades of planned road runs (plannedWorkoutTint). */
+  --cat-easy: #5eb9f0;
+  --cat-long: #a78bfa;
+  --cat-intervals: #f0785e;
+  --cat-speed: var(--accent-gold);
+  --cat-race: #ef5da8;
+
   --bg-base: #111315;
   --bg-ambient-green: transparent;
   --bg-ambient-teal: transparent;
@@ -22776,7 +22783,9 @@ tr.data-intervals-row-missing {
   border-left-color: var(--accent-strong);
 }
 
-/* Completed-activity chips are tinted by sport, matching the training heatmap.
+/* Completed-activity chips are tinted by sport, matching the training heatmap,
+   and so are planned workouts (plannedWorkoutTint), except road runs whose name
+   states an intensity, which keep the .calendar-cat-* shade below.
    Two classes (.calendar-chip is always present) beat the single-class
    activity/paired defaults above. */
 .calendar-chip.calendar-sport-strength {
@@ -22795,12 +22804,11 @@ tr.data-intervals-row-missing {
   border-left-color: var(--sport-other);
 }
 
-.calendar-cat-easy { border-left-color: #5eb9f0; }
-.calendar-cat-long { border-left-color: #a78bfa; }
-.calendar-cat-intervals { border-left-color: #f0785e; }
-.calendar-cat-speed { border-left-color: var(--accent-gold); }
-.calendar-cat-race { border-left-color: #ef5da8; }
-.calendar-cat-run { border-left-color: var(--accent); }
+.calendar-cat-easy { border-left-color: var(--cat-easy); }
+.calendar-cat-long { border-left-color: var(--cat-long); }
+.calendar-cat-intervals { border-left-color: var(--cat-intervals); }
+.calendar-cat-speed { border-left-color: var(--cat-speed); }
+.calendar-cat-race { border-left-color: var(--cat-race); }
 
 .calendar-chip-title {
   display: flex;

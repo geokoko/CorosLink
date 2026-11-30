@@ -9,12 +9,17 @@ const modUrl = pathToFileURL(
 );
 const {
   sportColorCategory,
+  scheduledSportColorCategory,
+  plannedWorkoutTint,
   parseSportColors,
   DEFAULT_SPORT_COLORS,
   happenDayFromTimestamp,
   buildDominantSportByDay,
   buildSportCategoriesByDay
 } = await import(`${modUrl.href}?c=${Date.now()}`);
+const { inferUpcomingWorkoutCategory } = await import(
+  pathToFileURL(path.join(repoRoot, "src", "training", "formatters.ts")).href
+);
 
 // Categorization by COROS sportType code (names are user-editable free text
 // and never consulted). Unknown or missing codes → "other".
@@ -33,6 +38,31 @@ assert.equal(sportColorCategory(700), "other"); //    Rowing
 assert.equal(sportColorCategory(10000), "other"); //  Triathlon
 assert.equal(sportColorCategory(999), "other"); //    unknown code
 assert.equal(sportColorCategory(undefined), "other");
+
+// Scheduled workouts carry COROS program codes (1–9), not activity codes.
+assert.equal(scheduledSportColorCategory(1), "run"); //       Run
+assert.equal(scheduledSportColorCategory(2), "bike"); //      Bike
+assert.equal(scheduledSportColorCategory(3), "other"); //     Swim
+assert.equal(scheduledSportColorCategory(4), "strength"); //  Strength
+assert.equal(scheduledSportColorCategory(5), "trail"); //     Trail Run
+assert.equal(scheduledSportColorCategory(9), "other"); //     Hyrox
+assert.equal(scheduledSportColorCategory(402), "strength"); // not a program code: read as an activity code
+assert.equal(scheduledSportColorCategory(undefined), "other");
+
+// Planned workouts in the calendar's grid and agenda: colored by sport, like
+// completed ones. The name's run intensity ("Run" means it found none) only
+// shades road runs.
+assert.equal(plannedWorkoutTint(4, "Run"), "sport-strength"); //     "Upper A"
+assert.equal(plannedWorkoutTint(4, "Easy"), "sport-strength"); //    "Easy pull day" is still strength
+assert.equal(plannedWorkoutTint(2, "Run"), "sport-bike"); //         "Gym Bike Zone 2"
+assert.equal(plannedWorkoutTint(3, "Long"), "sport-other"); //       "Long swim"
+assert.equal(plannedWorkoutTint(1, "Easy"), "cat-easy"); //          "Easy 5 km"
+assert.equal(plannedWorkoutTint(1, "Intervals"), "cat-intervals");
+assert.equal(plannedWorkoutTint(1, "Run"), "sport-run"); //          "Morning run"
+assert.equal(plannedWorkoutTint(5, "Long"), "sport-trail"); //       "Long trail" is still a trail run
+assert.equal(plannedWorkoutTint(5, "Run"), "sport-trail");
+assert.equal(plannedWorkoutTint(undefined, "Run"), "sport-other"); // no sport code
+assert.equal(plannedWorkoutTint(undefined, "Easy"), "sport-other");
 
 // parseSportColors: merge partial over defaults, ignore invalid, malformed → defaults.
 assert.deepEqual(parseSportColors(null), DEFAULT_SPORT_COLORS);
@@ -58,6 +88,22 @@ for (const [cat, hex] of Object.entries(DEFAULT_SPORT_COLORS)) {
     hex.toLowerCase(),
     `--sport-${cat} in styles.css drifted from DEFAULT_SPORT_COLORS`
   );
+}
+
+// Every intensity shade has its color variable (agenda) and chip class (grid).
+for (const name of ["Easy run", "Long run", "Intervals", "Tempo", "Race"]) {
+  const tint = plannedWorkoutTint(1, inferUpcomingWorkoutCategory(name));
+  assert.match(tint, /^cat-/, `"${name}" states an intensity`);
+  assert.ok(css.includes(`--${tint}: `), `styles.css is missing --${tint}`);
+  assert.ok(
+    css.includes(`.calendar-${tint} { border-left-color: var(--${tint}); }`),
+    `styles.css is missing .calendar-${tint}`
+  );
+}
+// Both views use that rule, so a planned workout looks the same in each.
+for (const file of ["DayCell.tsx", "CalendarAgenda.tsx"]) {
+  const source = await readFile(path.join(repoRoot, "src", "calendar", file), "utf8");
+  assert.ok(source.includes("plannedWorkoutTint("), `${file} colors planned workouts its own way`);
 }
 
 // happenDayFromTimestamp: seconds vs ms epochs, invalid → undefined.

@@ -12,7 +12,7 @@ import {
   formatUpcomingWorkoutVolumeDisplay,
   inferUpcomingWorkoutCategory
 } from "../training/formatters";
-import { sportColorCategory } from "../training/sportColors";
+import { plannedWorkoutTint, sportColorCategory } from "../training/sportColors";
 import { resolveSportName } from "../training/sportTypes";
 import { activityFamily, pairSportFamily } from "./calendarFilters";
 import { externalWorkoutName, externalWorkoutSource, externalWorkoutStatsLine } from "./externalWorkouts";
@@ -56,15 +56,6 @@ type AgendaEntry =
   | { kind: "pair"; pair: PlannedActualPair; minutes: number }
   | { kind: "activity"; activity: TrainingHubActivity; minutes: number }
   | { kind: "external"; session: StrengthSession; minutes: number };
-
-// Same hues as the grid's planned-chip categories.
-const CATEGORY_COLORS: Record<string, string> = {
-  Easy: "#5eb9f0",
-  Long: "#a78bfa",
-  Intervals: "#f0785e",
-  Speed: "var(--accent-gold)",
-  Race: "#ef5da8"
-};
 
 function minutesOfDay(timestamp: number | undefined): number | undefined {
   if (!timestamp || !Number.isFinite(timestamp)) return undefined;
@@ -111,10 +102,12 @@ function parseClock(value: string): number | undefined {
   return Number.isFinite(hours) && Number.isFinite(minutes) ? hours! * 60 + minutes! : undefined;
 }
 
-function entryColor(family: WeekSportFamily, activity?: TrainingHubActivity, plannedName?: string): string {
-  if (activity) return `var(--sport-${sportColorCategory(activity.sportType)})`;
-  if (family === "run") return CATEGORY_COLORS[inferUpcomingWorkoutCategory(plannedName ?? "")] ?? "var(--accent)";
-  return `var(--sport-${WEEK_SPORT_FAMILY_META[family].color})`;
+function activityColor(activity: TrainingHubActivity): string {
+  return `var(--sport-${sportColorCategory(activity.sportType)})`;
+}
+
+function plannedColor(entry: TrainingHubScheduledWorkoutEntry): string {
+  return `var(--${plannedWorkoutTint(entry.sportType, inferUpcomingWorkoutCategory(entry.name))})`;
 }
 
 function plannedKindLabel(entry: TrainingHubScheduledWorkoutEntry, family: WeekSportFamily): string {
@@ -262,7 +255,7 @@ export function CalendarAgenda({
         ]
           .filter(Boolean)
           .join(" ")}
-        style={{ "--entry-accent": entryColor(family, activity, scheduled.name) } as CSSProperties}
+        style={{ "--entry-accent": activity ? activityColor(activity) : plannedColor(scheduled) } as CSSProperties}
         data-calendar-workout={key}
         data-calendar-activity={activity?.activityId}
         disabled={selectionMode && !selectable}
@@ -309,7 +302,7 @@ export function CalendarAgenda({
       <button
         type="button"
         className={["calendar-agenda-entry", "is-done", selectionMode && "is-selection-unavailable"].filter(Boolean).join(" ")}
-        style={{ "--entry-accent": entryColor(family, activity) } as CSSProperties}
+        style={{ "--entry-accent": activityColor(activity) } as CSSProperties}
         data-calendar-activity={activity.activityId}
         disabled={selectionMode}
         onClick={() => onSelectActivity(day, activity)}

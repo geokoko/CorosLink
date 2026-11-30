@@ -1,4 +1,5 @@
-import type { TrainingHubActivity } from "../../electron/types";
+import type { TrainingHubActivity, WorkoutSport } from "../../electron/types";
+import { workoutSportFromType } from "../../electron/workoutCapabilities";
 
 export type SportColorCategory = "strength" | "trail" | "run" | "bike" | "other";
 
@@ -63,6 +64,48 @@ export function sportColorCategory(
     (sportType !== undefined ? SPORT_TYPE_CATEGORY[sportType] : undefined) ??
     "other"
   );
+}
+
+const WORKOUT_SPORT_CATEGORY: Record<WorkoutSport, SportColorCategory> = {
+  run: "run",
+  trailRun: "trail",
+  bike: "bike",
+  swim: "other",
+  strength: "strength",
+  hyrox: "other",
+  indoorClimb: "other",
+  bouldering: "other",
+  xcSki: "other"
+};
+
+/**
+ * Categorize a scheduled workout. Scheduled workouts carry COROS *program*
+ * sport codes (1 = run, 2 = bike, 4 = strength…), not activity codes; a code
+ * that isn't a program sport is read as an activity code.
+ */
+export function scheduledSportColorCategory(
+  sportType: number | undefined
+): SportColorCategory {
+  const sport = workoutSportFromType(sportType);
+  return sport ? WORKOUT_SPORT_CATEGORY[sport] : sportColorCategory(sportType);
+}
+
+/**
+ * How the calendar colors a planned workout: by sport (`sport-strength`), as
+ * completed activities are, except that a road run whose name states an
+ * intensity keeps that shade (`cat-easy`, `cat-long`…). Names both the grid's
+ * chip class (`calendar-…`) and the CSS color variable (`--…`). `nameIntent` is
+ * `inferUpcomingWorkoutCategory(name)`, which only knows runs and answers "Run"
+ * when the name says nothing.
+ */
+export function plannedWorkoutTint(
+  sportType: number | undefined,
+  nameIntent: string
+): string {
+  const category = scheduledSportColorCategory(sportType);
+  return category === "run" && nameIntent !== "Run"
+    ? `cat-${nameIntent.toLowerCase()}`
+    : `sport-${category}`;
 }
 
 /** Parse a stored JSON blob, merging valid hex values over the defaults. */
