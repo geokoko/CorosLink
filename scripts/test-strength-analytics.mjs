@@ -303,6 +303,28 @@ const assertWholeWeeks = (series, label) => {
   assert.equal(springSeries.reduce((n, point) => n + point.sessions, 0), 2, "every session lands in a week");
 }
 
+{
+  // Sessions load from midnight `days` days ago (windowStartEpochSeconds in
+  // electron/strengthHistoryService.ts). One on that first day is in the chart
+  // whatever the weekday, also when the day is a Sunday.
+  for (const days of [30, 90, 180, 365]) {
+    for (let weekday = 0; weekday < 7; weekday += 1) {
+      const now = new Date(2026, 10, 23 + weekday, 12);
+      const first = new Date(now);
+      first.setHours(0, 0, 0, 0);
+      first.setDate(first.getDate() - days);
+      const label = `${days} days from ${now.toDateString()}`;
+      const sessions = [first, now].map((date, index) =>
+        session(`edge-${index}`, Math.floor(date.getTime() / 1000), [exercise("T1061", [{ reps: 5, weightKg: 100 }])])
+      );
+      const series = buildWeekSeries(buildStrengthAnalytics(sessions, days).weeks, days, now.getTime());
+      assertWholeWeeks(series, label);
+      assert.equal(series[0].key, weekKeyOf(first.getTime()), `${label}: starts in the first day's week`);
+      assert.equal(series.reduce((n, point) => n + point.sessions, 0), 2, `${label}: every session lands in a week`);
+    }
+  }
+}
+
 // An empty history must not throw or divide by zero.
 const emptyAnalytics = buildStrengthAnalytics([], 90);
 assert.equal(emptyAnalytics.summary.sessions, 0);

@@ -221,7 +221,9 @@ export interface WeekPoint {
 }
 
 /**
- * Every week of the last `windowDays` days, oldest first, zero-filled. The
+ * Every week of the last `windowDays` days, oldest first, zero-filled. It
+ * starts in the week of the first day sessions are loaded from (today minus
+ * `windowDays`, as `windowStartEpochSeconds` has it), so none is left out. The
  * analytics only bucket weeks that had a session, so a week off would otherwise
  * close up and the chart would read as an unbroken streak. Weeks advance on the
  * calendar (seven days, not 7 × 24 hours) and find their bucket by key.
@@ -233,7 +235,7 @@ export function buildWeekSeries(
 ): WeekPoint[] {
   const byKey = new Map(weeks.map((week) => [week.key, week]));
   const windowStart = new Date(nowMs);
-  windowStart.setDate(windowStart.getDate() - (windowDays - 1));
+  windowStart.setDate(windowStart.getDate() - windowDays);
   const monday = new Date(startOfWeekMs(windowStart.getTime()));
   const lastKey = weekKeyOf(nowMs);
   const points: WeekPoint[] = [];

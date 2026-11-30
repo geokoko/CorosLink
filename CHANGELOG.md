@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Strength's weekly chart keeps every week after the clocks change.** After summer time ended (25 October in Europe, 1 November in the US), Weight lifted and sets each week showed 0 for every later week, labelled them with Sundays, and compared your recent weeks against nothing ("100% less than the 4 weeks before"), while Recent sessions listed those workouts correctly. Weeks are now counted on the calendar, so each one finds its sessions in any time zone. A muscle's Weekly sets also marks the current week correctly in a week when the clocks change.
+- **Strength's weekly chart includes the first day.** On one weekday each week (Saturdays for 3 months), the chart started a day after the sessions did, so a workout on that first Sunday counted in the totals but not in Weight lifted or sets each week. The chart now starts in the week of the first day.
 
 ## [0.1.85] - 2026-11-26
 
